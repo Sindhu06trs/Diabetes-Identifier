@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Advanced Diabetes Type Identifier</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+
+<div class="main-container">
+
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+        <h1 class="project-title">Advanced Diabetes Type Identifier</h1>
+
+        <form method="POST">
+            <label>Pregnancies (0–20)</label>
+            <input type="number" name="Pregnancies" min="0" max="20"
+                   value="{{ form_data.get('Pregnancies', '') }}" required>
+
+            <label>Glucose (70–200)</label>
+            <input type="number" name="Glucose" min="70" max="200"
+                   value="{{ form_data.get('Glucose', '') }}" required>
+
+            <label>Blood Pressure (40–120)</label>
+            <input type="number" name="BloodPressure" min="40" max="120"
+                   value="{{ form_data.get('BloodPressure', '') }}" required>
+
+            <label>Skin Thickness (10–50)</label>
+            <input type="number" name="SkinThickness" min="10" max="50"
+                   value="{{ form_data.get('SkinThickness', '') }}" required>
+
+            <label>Insulin (15–276)</label>
+            <input type="number" name="Insulin" min="15" max="276"
+                   value="{{ form_data.get('Insulin', '') }}" required>
+
+            <label>BMI (18–50)</label>
+            <input type="number" step="any" name="BMI" min="18" max="50"
+                   value="{{ form_data.get('BMI', '') }}" required>
+
+            <label>Diabetes Pedigree Function (0.05–2.5)</label>
+            <input type="number" step="any" name="DiabetesPedigreeFunction" min="0.05" max="2.5"
+                   value="{{ form_data.get('DiabetesPedigreeFunction', '') }}" required>
+
+            <label>Age (21–80)</label>
+            <input type="number" name="Age" min="21" max="80"
+                   value="{{ form_data.get('Age', '') }}" required>
+
+            <button type="submit">Predict</button>
+        </form>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+
+        {% if prediction %}
+        <h2 class="gradient-text">{{ prediction }}</h2>
+
+        <h4>Model Accuracy: {{ (accuracy*100)|round(2) }}%</h4>
+
+        <!-- AI SUMMARY -->
+        <div class="summary-box">
+            <h3>AI Health Summary</h3>
+            <p>{{ summary }}</p>
+        </div>
+
+        <!-- DISCLAIMER -->
+        <p class="disclaimer">
+            ⚠ This system predicts patterns using machine learning and is not a medical diagnosis tool.
+        </p>
+
+        <!-- GRAPHS -->
+        <div id="feature_chart" class="chart-container"></div>
+        <div id="prob_chart" class="chart-container"></div>
+
+        <!-- DOWNLOAD -->
+        <button onclick="downloadReport()">Download Report</button>
+
+        <script>
+            var fig = {{ fig_json | safe }};
+            var prob = {{ prob_json | safe }};
+
+            // Feature Importance chart
+            Plotly.newPlot('feature_chart', fig.data, {
+                ...fig.layout,
+                height: 480,
+                autosize: true,
+                margin: { t: 50, b: 80, l: 60, r: 30 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#ffffff' }
+            }, {
+                responsive: true,
+                displayModeBar: true,
+                displaylogo: false,
+                modeBarButtonsToRemove: ['sendDataToCloud']
+            });
+
+            // Probability chart
+            Plotly.newPlot('prob_chart', prob.data, {
+                ...prob.layout,
+                height: 480,
+                autosize: true,
+                margin: { t: 50, b: 80, l: 60, r: 30 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#ffffff' }
+            }, {
+                responsive: true,
+                displayModeBar: true,
+                displaylogo: false,
+                modeBarButtonsToRemove: ['sendDataToCloud']
+            });
+
+            // Download report
+            function downloadReport() {
+                Promise.all([
+                    Plotly.toImage('feature_chart', {format:'png', width:1000, height:500}),
+                    Plotly.toImage('prob_chart', {format:'png', width:1000, height:500})
+                ]).then(function(images){
+                    let win = window.open("");
+                    win.document.write(`
+                        <h2>Advanced Diabetes Type Identifier Report</h2>
+                        <h3>${document.querySelector("h2").innerText}</h3>
+                        <p><b>AI Summary:</b> {{ summary }}</p>
+                        <h4>Accuracy: {{ (accuracy*100)|round(2) }}%</h4>
+
+                        <h3>Feature Importance</h3>
+                        <img src="${images[0]}" width="1000">
+
+                        <h3>Prediction Probability</h3>
+                        <img src="${images[1]}" width="1000">
+                    `);
+                    win.print();
+                });
+            }
+        </script>
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>
